@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>DG  TOP1</title>
+  
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BGS AI預測分析</title> <!-- 程式標題已修改 -->
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+        }
+        .neon-btn {
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1.5rem;
+            transition: all 0.3s ease-in-out;
+            font-weight: 600;
+            background: linear-gradient(90deg, #1e3a8a, #0c4a6e);
+            box-shadow: 0 0 10px rgba(0, 255, 231, 0.5), 0 0 20px rgba(0, 255, 231, 0.3), inset 0 0 5px rgba(0, 255, 231, 0.8);
+            color: #e0f2fe;
+            cursor: pointer;
+            border: none;
+        }
+        .neon-btn:hover {
+            box-shadow: 0 0 15px rgba(0, 255, 231, 0.8), 0 0 30px rgba(0, 255, 231, 0.6), inset 0 0 8px rgba(0, 255, 231, 1);
+            transform: translateY(-2px);
+        }
+        .neon-btn.active {
+            background: linear-gradient(90deg, #06b6d4, #0891b2);
+            box-shadow: 0 0 20px rgba(0, 255, 231, 1), 0 0 40px rgba(0, 255, 231, 0.8), inset 0 0 10px rgba(0, 255, 231, 1);
+            transform: translateY(-2px);
+        }
+        .neon-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .neon-text {
+            color: #00ffc7;
+            text-shadow: 0 0 5px #00ffc7, 0 0 10px #00ffc7;
+        }
+        .card {
+            background: rgba(31, 41, 55, 0.7);
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            border: 1px solid #374151;
+            backdrop-filter: blur(4px);
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            background: #374151;
+            border: 1px solid #4b5563;
+            border-radius: 0.375rem;
+            color: white;
+        }
+        .input-field:focus {
+            outline: none;
+            ring: 2px;
+            ring-color: #3b82f6;
+            border-color: transparent;
+        }
+        .result-B { 
+            background-color: #ef4444 !important; 
+            color: white !important; 
+        }
+        .result-P { 
+            background-color: #3b82f6 !important; 
+            color: white !important; 
+        }
+        .result-T { 
+            background-color: #22c55e !important; 
+            color: white !important; 
+        }
+        .table-header {
+            color: #9ca3af;
+            font-size: 0.875rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .bg-green-600 { background-color: #16a34a !important; }
+        .bg-red-600 { background-color: #dc2626 !important; }
+        .bg-gray-600 { background-color: #4b5563 !important; }
+        .hover\:bg-green-700:hover { background-color: #15803d !important; }
+        .hover\:bg-red-700:hover { background-color: #b91c1c !important; }
+        .hover\:bg-gray-700:hover { background-color: #374151 !important; }
+        .loading {
+            animation: pulse 2s infinite;
+        }
+        .api-status {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            z-index: 1000;
+        }
+        .api-online { background-color: #16a34a; color: white; }
+        .api-offline { background-color: #dc2626; color: white; }
+        .api-loading { background-color: #f59e0b; color: white; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+<!-- API 狀態指示器 -->
+<div id="api-status" class="api-status api-loading">
+    🔄 連接API中...
+</div>
+
+<!-- 登入容器 -->
+<div id="login-container" class="login-container card w-full max-w-md text-center">
+    <h2 class="text-3xl font-bold mb-6 neon-text">BGS AI預測分析</h2> <!-- 程式標題已修改 -->
+    <input type="password" id="password-input" class="input-field mb-4" placeholder="請輸入密碼">
+    <button id="login-btn" class="neon-btn w-full py-3">登入</button>
+    <p id="login-status" class="text-red-400 mt-4"></p>
+</div>
+
+<!-- 主應用程式容器 -->
+<div id="app-container" class="app-container hidden flex-col lg:flex-row w-full max-w-7xl space-y-6 lg:space-y-0 lg:space-x-8">
+
+    <!-- 左側面板：歷史紀錄與預測 -->
+    <div class="flex-1 card flex flex-col justify-between">
+        <div>
+            <h3 class="text-xl font-bold mb-4 neon-text">歷史紀錄</h3>
+            <div id="history" class="bg-gray-700 bg-opacity-50 p-4 rounded-lg min-h-[100px] overflow-auto mb-6 text-gray-200">
+                —
+            </div>
+            
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 路紙分析</h3>
+            <div id="pattern-analysis" class="bg-gray-700 bg-opacity-50 p-4 rounded-lg min-h-[120px] overflow-auto mb-6 text-gray-200 text-sm">
+                等待後端AI分析...
+            </div>
+
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 預測機率</h3>
+            <div class="grid grid-cols-3 gap-4 mb-6 text-center">
+                <div class="card p-3">
+                    <div class="text-red-400 font-bold">莊家 (B)</div>
+                    <div id="prob-B" class="text-3xl font-bold neon-text">—</div>
+                    <div class="text-xs text-gray-400">%</div>
+                </div>
+                <div class="card p-3">
+                    <div class="text-blue-400 font-bold">閒家 (P)</div>
+                    <div id="prob-P" class="text-3xl font-bold neon-text">—</div>
+                    <div class="text-xs text-gray-400">%</div>
+                </div>
+                <div class="card p-3">
+                    <div class="text-green-400 font-bold">和局 (T)</div>
+                    <div id="prob-T" class="text-3xl font-bold neon-text">—</div>
+                    <div class="text-xs text-gray-400">%</div>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 下注建議</h3>
+            <div id="suggestion" class="card p-4 text-center min-h-[120px] flex items-center justify-center text-lg">
+                <div class="loading">🤖 AI正在分析中...</div>
+            </div>
+        </div>
+
+        <div class="mt-6 flex flex-col space-y-4">
+            <div class="grid grid-cols-3 gap-4">
+                <button id="btn-B" class="neon-btn result-B">莊</button>
+                <button id="btn-P" class="neon-btn result-P">閒</button>
+                <button id="btn-T" class="neon-btn result-T">和</button>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button id="btn-undo" class="neon-btn bg-gray-600 hover:bg-gray-700">撤銷</button>
+                <button id="btn-reset" class="neon-btn bg-red-600 hover:bg-red-700">重置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右側面板：資本控制與下注結果 -->
+    <div class="flex-1 card flex flex-col justify-between">
+        <div>
+            <h3 class="text-xl font-bold mb-4 neon-text">資金管理</h3>
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="card p-3">
+                    <div class="table-header">目前資本</div>
+                    <div id="current-capital" class="text-3xl font-bold neon-text">10000.00</div>
+                </div>
+                <div class="card p-3">
+                    <div class="table-header">建議下注</div>
+                    <div id="current-stake" class="text-3xl font-bold neon-text">0.00</div>
+                </div>
+                <div class="card p-3 col-span-2">
+                    <div class="table-header">連輸次數</div>
+                    <div id="loss-streak" class="text-3xl font-bold neon-text">0</div>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 狀態</h3>
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="card p-3">
+                    <div class="table-header">API 延遲</div>
+                    <div id="api-latency" class="text-xl font-bold neon-text">—</div>
+                </div>
+                <div class="card p-3">
+                    <div class="table-header">預測準確率</div>
+                    <div id="accuracy-rate" class="text-xl font-bold neon-text">—</div>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold mb-4 neon-text">設定初始資本</h3>
+            <div class="button-group grid grid-cols-3 gap-4 mb-6">
+                <button id="set-capital-5000" class="neon-btn">5,000</button>
+                <button id="set-capital-10000" class="neon-btn active">10,000</button>
+                <button id="set-capital-20000" class="neon-btn">20,000</button>
+                <button id="set-capital-30000" class="neon-btn">30,000</button>
+                <button id="set-capital-40000" class="neon-btn">40,000</button>
+                <button id="set-capital-50000" class="neon-btn">50,000</button>
+            </div>
+
+            <h3 class="text-xl font-bold mb-4 neon-text">下注結果</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <button id="btn-win" class="neon-btn bg-green-600 hover:bg-green-700">贏</button>
+                <button id="btn-lose" class="neon-btn bg-red-600 hover:bg-red-700">輸</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /*******************************
+     * BGS AI 預測系統 - 後端整合版本
+     * - 真實後端API整合
+     * - 智能假性規律過濾
+     * - 動態調整預測策略
+     *******************************/
+
+    // ==== 配置 ====
+    // API 基礎 URL，請根據實際後端部署調整
+    const API_BASE_URL = 'https://648dhw-8080.csb.app/'; // 後端網址已更新
+    // 登入密碼，請務必修改為安全密碼
+    const CORRECT_PASSWORDS = ["pp312", "pp0211", "pp6549", "pp0079", "pp8954"]; 
+
+    // ==== DOM 元素引用 ====
+    const apiStatusDiv = document.getElementById('api-status');
+    const loginContainer = document.getElementById('login-container');
+    const appContainer = document.getElementById('app-container');
+    const passwordInput = document.getElementById('password-input');
+    const loginBtn = document.getElementById('login-btn');
+    const loginStatus = document.getElementById('login-status');
+
+    const historyDiv = document.getElementById('history');
+    const patternAnalysisDiv = document.getElementById('pattern-analysis');
+    const probB = document.getElementById('prob-B');
+    const probP = document.getElementById('prob-P');
+    const probT = document.getElementById('prob-T');
+    const suggestionDiv = document.getElementById('suggestion');
+
+    const btnB = document.getElementById('btn-B');
+    const btnP = document.getElementById('btn-P');
+    const btnT = document.getElementById('btn-T');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnReset = document.getElementById('btn-reset');
+
+    const currentCapitalDiv = document.getElementById('current-capital');
+    const currentStakeDiv = document.getElementById('current-stake');
+    const lossStreakDiv = document.getElementById('loss-streak');
+    const apiLatencyDiv = document.getElementById('api-latency');
+    const accuracyRateDiv = document.getElementById('accuracy-rate');
+
+    const setCapitalButtons = document.querySelectorAll('.button-group .neon-btn');
+    const btnWin = document.getElementById('btn-win');
+    const btnLose = document.getElementById('btn-lose');
+
+    // ==== 應用程式狀態 ====
+    let gameHistory = []; // 儲存 'B', 'P', 'T'
+    let currentCapital = 10000;
+    let initialCapital = 10000; // 新增：儲存初始資本，用於計算基礎下注比例
+    let lossStreak = 0;
+    let lastPrediction = null; // 儲存上次的預測結果 (例如: 'B', 'P', 'T')
+    let lastBetResult = null; // 儲存上次的下注結果 (例如: 'win', 'lose')
+    let currentCalculatedStake = 0; // 新增：用於儲存根據策略計算出的下注金額
+
+    // ==== API 相關函數 ====
+    // 顯示 API 狀態
+    function updateApiStatus(status, message) {
+        apiStatusDiv.className = `api-status ${status}`;
+        apiStatusDiv.textContent = message;
+    }
+
+    // 帶有指數退避的 fetch 函數
+    async function fetchWithRetry(url, options = {}, retries = 3, delay = 1000) {
+        // 合併預設選項，包括 CORS 相關設定
+        const defaultOptions = {
+            mode: 'cors', // 啟用 CORS 模式
+            credentials: 'omit', // 不發送或接收任何 cookie、客戶端 SSL 憑證或 HTTP 認證
+            headers: {
+                'Content-Type': 'application/json' // 確保 POST 請求的 Content-Type 正確
+            },
+            ...options // 覆寫預設選項
+        };
+
+        for (let i = 0; i < retries; i++) {
+            try {
+                const startTime = Date.now();
+                const response = await fetch(url, defaultOptions); // 使用合併後的選項
+                const endTime = Date.now();
+                const latency = endTime - startTime;
+                apiLatencyDiv.textContent = `${latency} ms`; // 更新延遲顯示
+
+                if (!response.ok) {
+                    const errorText = await response.text(); // 嘗試讀取錯誤響應的文本
+                    throw new Error(`HTTP error! status: ${response.status}, response: ${errorText}`);
+                }
+                updateApiStatus('api-online', '✅ API 連線正常');
+                return response;
+            } catch (error) {
+                console.error(`Fetch error (attempt ${i + 1}/${retries}):`, error); // 詳細錯誤日誌
+                updateApiStatus('api-offline', `❌ API 連線失敗 (嘗試 ${i + 1}/${retries})`);
+                if (i < retries - 1) {
+                    await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+                } else {
+                    throw error; // 最後一次嘗試失敗後拋出錯誤
+                }
+            }
+        }
+    }
+
+    // 根據AI信心度計算下注金額 (5% - 20% 本金分配)
+    function calculateStakeAmount(confidence, prediction) {
+        // 如果AI建議觀望或預測是和局，則下注金額為0
+        if (prediction === "OBSERVE" || prediction === "T") {
+            return 0;
+        }
+
+        const minBetPercent = 0.05; // 最低本金的 5%
+        const maxBetPercent = 0.20; // 最高本金的 20%
+        const minConfidenceThreshold = 0.30; // 低於此信心度就不下注 (後端 OBSERVE_LOW_CONFIDENCE)
+        const highConfidenceThreshold = 0.70; // 高於此信心度達到最大下注百分比 (可調整)
+
+        let betPercentage = 0;
+
+        if (confidence < minConfidenceThreshold) {
+            betPercentage = 0; // 信心度過低，不下注
+        } else if (confidence >= highConfidenceThreshold) {
+            betPercentage = maxBetPercent; // 信心度極高，下注最大百分比
+        } else {
+            // 在 minConfidenceThreshold 和 highConfidenceThreshold 之間進行線性插值
+            // 讓 betPercentage 從 minBetPercent 逐步增加到 maxBetPercent
+            const scale = (confidence - minConfidenceThreshold) / (highConfidenceThreshold - minConfidenceThreshold);
+            betPercentage = minBetPercent + scale * (maxBetPercent - minBetPercent);
+        }
+
+        let stake = currentCapital * betPercentage;
+
+        // 連輸次數調整 (保護資本)
+        if (lossStreak > 0) {
+            // 連輸越多，下注金額遞減越多，但有最低限制
+            // 例如，連輸1次減15%，連輸2次減30%，連輸3次減45%，最高減到50%
+            const lossReductionFactor = Math.max(0.5, 1 - lossStreak * 0.15); 
+            stake = stake * lossReductionFactor;
+        }
+        
+        // 確保下注金額不會超過目前資本的 20%，也不會低於最小值
+        // 至少1，不超過目前資本的20%，以保護資本不迅速耗盡
+        stake = Math.max(1, Math.min(stake, currentCapital * maxBetPercent)); 
+        
+        return parseFloat(stake.toFixed(2));
+    }
+
+
+    // 從後端獲取 AI 預測
+    async function getPrediction() {
+        suggestionDiv.innerHTML = '<div class="loading">🤖 AI正在分析中...</div>';
+        currentStakeDiv.textContent = '0.00'; // 在分析時先重置下注金額
+        probB.textContent = '—';
+        probP.textContent = '—';
+        probT.textContent = '—';
+        patternAnalysisDiv.textContent = '等待後端AI分析...';
+
+        try {
+            // 首先，將當前歷史記錄發送到 /api/history
+            await sendHistoryToBackend();
+
+            // 然後再從 /recommendation 獲取預測
+            const payload = { history: gameHistory };
+            const response = await fetchWithRetry(`${API_BASE_URL}/recommendation`, { 
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+
+            const confidence = data.confidence || 0; // 從後端獲取信心度
+            const predictionOutcome = data.prediction; // 從後端獲取預測結果
+            const cheatTips = data.cheat_tips || []; // 從後端獲取騙路提示
+
+            // 根據信心度計算實際下注金額
+            currentCalculatedStake = calculateStakeAmount(confidence, predictionOutcome);
+            
+            let recommendationText = data.recommendation || '無建議'; // 使用後端提供的 recommendationText
+            let betAmountDisplay = currentCalculatedStake > 0 ? `${currentCalculatedStake.toFixed(2)}` : '不建議下注';
+            let betTypeClass = '';
+
+            // --- 處理騙路偵測和預判邏輯 (前端不再組裝文本，直接使用後端完整文本) ---
+            if (cheatTips.length > 0) {
+                // 後端現在會組裝完整的 recommendationText，包含預判方向或觀望說明
+                recommendationText = data.recommendation; 
+                betTypeClass = 'text-red-400'; // 騙路提示用紅色
+
+                // 如果有明確的預判方向 (B或P)
+                if (predictionOutcome === 'B' || predictionOutcome === 'P') {
+                    betTypeClass = (predictionOutcome === 'B' ? 'text-red-400' : 'text-blue-400');
+                    betAmountDisplay = currentCalculatedStake > 0 ? `${currentCalculatedStake.toFixed(2)} (高風險)` : '不建議下注 (高風險)';
+                } else { // 如果騙路偵測後依然是 OBSERVE 或 T (觀望/和局)
+                    betAmountDisplay = '不建議下注';
+                    betTypeClass = 'text-gray-400'; // 觀望/和局使用灰色
+                }
+            } else if (predictionOutcome === 'T') {
+                recommendationText = '和局：建議觀望';
+                betAmountDisplay = '不建議下注';
+                betTypeClass = 'text-green-400'; // 和局預測使用綠色
+            } else if (predictionOutcome === 'B') {
+                recommendationText = data.recommendation; // 直接使用後端針對 B 的推薦文本
+                betTypeClass = 'text-red-400';
+            } else if (predictionOutcome === 'P') {
+                recommendationText = data.recommendation; // 直接使用後端針對 P 的推薦文本
+                betTypeClass = 'text-blue-400';
+            } else if (predictionOutcome === 'OBSERVE') { 
+                recommendationText = data.recommendation || 'AI信心度不足，建議觀望。'; // 使用後端完整觀望訊息
+                betTypeClass = 'text-gray-400';
+                betAmountDisplay = '不建議下注';
+            }
+            // --- 處理邏輯結束 ---
+
+            currentStakeDiv.textContent = currentCalculatedStake.toFixed(2); // 更新顯示計算出的下注金額
+            // 顯示完整的建議和下注金額
+            suggestionDiv.innerHTML = `
+                <div class="text-center">
+                    <div class="${betTypeClass} font-bold text-xl mb-2">${recommendationText}</div>
+                    <div class="text-lg">下注金額: <span class="neon-text">${betAmountDisplay}</span></div>
+                </div>
+            `;
+            
+            lastPrediction = predictionOutcome; // 儲存這次的預測結果
+
+            // 更新預測機率 (如果後端返回了 probabilities)
+            if (data.probabilities) {
+                probB.textContent = (data.probabilities.B * 100).toFixed(1);
+                probP.textContent = (data.probabilities.P * 100).toFixed(1);
+                probT.textContent = (data.probabilities.T * 100).toFixed(1);
+            } else {
+                probB.textContent = '—';
+                probP.textContent = '—';
+                probT.textContent = '—';
+            }
+
+            // 顯示路紙分析 (如果後端提供)
+            patternAnalysisDiv.innerHTML = data.pattern_analysis || '無顯著規律。'; // 使用 innerHTML 允許後端返回的 <br> 標籤
+
+            // 更新預測準確率 (如果後端會返回)
+            if (data.accuracy) {
+                accuracyRateDiv.textContent = (data.accuracy * 100).toFixed(1) + '%';
+            } else {
+                accuracyRateDiv.textContent = 'N/A';
+            }
+
+        } catch (error) {
+            console.error('Error fetching prediction:', error); // 詳細錯誤日誌
+            suggestionDiv.innerHTML = '<div class="text-red-400">🚨 AI預測失敗。請檢查API連線或控制台錯誤。</div>';
+            probB.textContent = '—';
+            probP.textContent = '—';
+            probT.textContent = '—';
+            patternAnalysisDiv.textContent = '無法獲取AI分析。';
+        }
+    }
+
+    // 將歷史記錄發送到後端的函數
+    async function sendHistoryToBackend() {
+        try {
+            const response = await fetchWithRetry(`${API_BASE_URL}/api/history`, {
+                method: 'POST',
+                body: JSON.stringify({ history: gameHistory }) 
+            });
+            const data = await response.json();
+            console.log('History sent to backend:', data);
+        } catch (error) {
+            console.error('Error sending history to backend:', error);
+        }
+    }
+
+    // ==== UI 更新函數 ====
+    function renderHistory() {
+        if (gameHistory.length === 0) {
+            historyDiv.textContent = '—';
+            return;
+        }
+        historyDiv.innerHTML = gameHistory.map(result => {
+            const colorClass = result === 'B' ? 'result-B' : result === 'P' ? 'result-P' : 'result-T';
+            return `<span class="inline-block w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold m-1 ${colorClass}">${result}</span>`;
+        }).join('');
+        historyDiv.scrollTop = historyDiv.scrollHeight; // 滾動到底部
+    }
+
+    function updateCapitalDisplay() {
+        currentCapitalDiv.textContent = currentCapital.toFixed(2);
+        lossStreakDiv.textContent = lossStreak;
+    }
+
+    // ==== 事件處理器 ====
+    // 登入功能
+    loginBtn.addEventListener('click', () => {
+        // 檢查輸入的密碼是否在 CORRECT_PASSWORDS 陣列中
+        if (CORRECT_PASSWORDS.includes(passwordInput.value)) {
+            loginContainer.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            loginStatus.textContent = '';
+            getPrediction(); // 成功登入後立即獲取首次預測 (這也會發送歷史記錄)
+        } else {
+            loginStatus.textContent = '密碼錯誤，請重試。';
+            passwordInput.value = ''; // 清空密碼欄
+        }
+    });
+
+    passwordInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            loginBtn.click();
+        }
+    });
+
+    // 記錄遊戲結果並觸發預測
+    [btnB, btnP, btnT].forEach(button => {
+        button.addEventListener('click', (e) => {
+            // 將中文按鈕文本轉換為後端期望的英文縮寫
+            const chineseResult = e.target.textContent.trim();
+            let result;
+            if (chineseResult === '莊') {
+                result = 'B';
+            } else if (chineseResult === '閒') {
+                result = 'P';
+            } else if (chineseResult === '和') {
+                result = 'T';
+            } else {
+                console.warn('Unknown button text:', chineseResult);
+                return; // 如果不是預期的按鈕文本，則不執行任何操作
+            }
+            
+            gameHistory.push(result);
+            renderHistory();
+            getPrediction(); // 每次輸入結果後重新預測 (這也會發送歷史記錄)
+        });
+    });
+
+    // 撤銷最後一步
+    btnUndo.addEventListener('click', () => {
+        if (gameHistory.length > 0) {
+            gameHistory.pop();
+            renderHistory();
+            getPrediction(); // 撤銷後重新預測 (這也會發送歷史記錄)
+        }
+    });
+
+    // 重置遊戲
+    btnReset.addEventListener('click', () => {
+        gameHistory = [];
+        currentCapital = parseFloat(document.querySelector('.button-group .neon-btn.active').textContent.replace(/,/g, '')); // 重置為選定的初始資本
+        initialCapital = currentCapital; // 重置初始資本
+        lossStreak = 0;
+        lastPrediction = null;
+        lastBetResult = null;
+        renderHistory();
+        updateCapitalDisplay();
+        getPrediction(); // 重置後重新預測 (這也會發送歷史記錄)
+    });
+
+    // 設定初始資本
+    setCapitalButtons.forEach(button => {
+        button.addEventListener('click', (e) => {
+            setCapitalButtons.forEach(btn => btn.classList.remove('active'));
+            e.target.classList.add('active');
+            currentCapital = parseFloat(e.target.textContent.replace(/,/g, ''));
+            initialCapital = currentCapital; // 更新初始資本
+            updateCapitalDisplay();
+            // 重新計算基礎下注，但這裡不再直接用於 stake 計算
+            // currentStakeDiv.textContent = baseStake.toFixed(2); // 不再更新此處，交給 getPrediction
+        });
+    });
+
+    // 處理下注結果 (贏/輸)
+    [btnWin, btnLose].forEach(button => {
+        button.addEventListener('click', (e) => {
+            const outcome = e.target.id === 'btn-win' ? 'win' : 'lose';
+            const stake = currentCalculatedStake; // 使用計算出的下注金額
+
+            if (lastPrediction) { // 確保有上一次的預測結果
+                if (stake <= 0) {
+                    alert("目前不建議下注，請勿點擊輸贏。");
+                    return;
+                }
+
+                if (outcome === 'win') {
+                    currentCapital += stake; // 贏了加上注金
+                    lossStreak = 0; // 連輸歸零
+                } else { // lose
+                    currentCapital -= stake; // 輸了扣除注金
+                    lossStreak++; // 連輸次數增加
+                }
+                lastBetResult = outcome; // 儲存本次下注結果
+                updateCapitalDisplay();
+                
+                // 檢查資本是否為負
+                if (currentCapital <= 0) {
+                    console.log('資本已用盡，遊戲結束。');
+                    alert("資本已用盡，請重置遊戲以繼續。"); 
+                    btnWin.disabled = true;
+                    btnLose.disabled = true;
+                    btnB.disabled = true;
+                    btnP.disabled = true;
+                    btnT.disabled = true;
+                    btnUndo.disabled = true;
+                    // 在資本歸零時，重新設定目前的建議下注為0
+                    currentStakeDiv.textContent = '0.00';
+                    return;
+                }
+
+                // 根據新的連輸次數或資本狀況，重新計算下注建議
+                getPrediction(); // 觸發預測 (這也會發送歷史記錄)
+
+            } else {
+                alert("請先輸入遊戲結果以獲取AI預測，然後再點擊贏/輸。"); 
+            }
+        });
+    });
+
+    // ==== 初始化 ====
+    // 首次檢查 API 連線狀態
+    updateApiStatus('api-loading', '🔄 連接API中...');
+    updateCapitalDisplay();
+    renderHistory();
+    // 設置初始的 initialCapital
+    initialCapital = currentCapital; 
+    // currentStakeDiv 內容會在 getPrediction() 中更新
+    currentStakeDiv.textContent = '0.00'; // 初始化為0
+    currentCalculatedStake = 0; // 初始化計算下注金額
+
+    // 確保即使 API 檢測函數調用失敗，也不會阻塞頁面加載
+    (async () => {
+        try {
+            await fetchWithRetry(`${API_BASE_URL}/status`, {method: 'GET'}, 1); 
+        } catch (e) {
+            console.error("Initial API status check failed:", e); 
+            updateApiStatus('api-offline', '❌ API 連線失敗');
+        }
+    })();
+
+</script>
+</body>
+</html>
+<!-- partial -->
+  
+</body>
+</html>
